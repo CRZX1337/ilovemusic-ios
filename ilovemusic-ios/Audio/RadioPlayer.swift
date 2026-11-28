@@ -67,10 +67,6 @@ final class RadioPlayer {
 
     // MARK: - Derived values
 
-    var currentStationPalette: StationPalette {
-        station?.palette ?? .magenta
-    }
-
     /// Track title of the ICY metadata, or the station name when the stream has none.
     var currentTrackTitle: String {
         guard let nowPlayingTitle else { return station?.name ?? "I Love Music" }
@@ -83,7 +79,7 @@ final class RadioPlayer {
     /// Artist of the ICY metadata, or the station tagline when there is none.
     var currentTrackArtist: String {
         guard let station else { return "I Love Music" }
-        guard let nowPlayingTitle else { return station.subtitle }
+        guard let nowPlayingTitle else { return station.tagline }
         if let range = nowPlayingTitle.range(of: " - ") {
             let artist = String(nowPlayingTitle[..<range.lowerBound])
                 .trimmingCharacters(in: .whitespacesAndNewlines)

@@ -3,6 +3,7 @@
 //  ilovemusic-ios
 //
 
+import Foundation
 import SwiftUI
 
 // MARK: - Genre
@@ -41,49 +42,15 @@ enum Genre: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-// MARK: - Palette
+// MARK: - Brand
 
-/// Duotone palettes used for the generated artwork of every station.
-enum StationPalette: Hashable {
-    case magenta
-    case aurora
-    case sunset
-    case ocean
-    case lime
-    case candy
-    case midnight
-    case ember
-    case mint
-    case gold
+/// Colours and assets of the ilovemusic.de brand.
+enum Brand {
+    /// The `pink` token of the site stylesheet.
+    static let pink = Color(hex: "#FF00FF")
 
-    var colors: [Color] {
-        switch self {
-        case .magenta:
-            return [Color(red: 0.94, green: 0.16, blue: 0.55), Color(red: 0.34, green: 0.05, blue: 0.55)]
-        case .aurora:
-            return [Color(red: 0.25, green: 0.78, blue: 0.86), Color(red: 0.13, green: 0.13, blue: 0.55)]
-        case .sunset:
-            return [Color(red: 0.98, green: 0.56, blue: 0.22), Color(red: 0.66, green: 0.10, blue: 0.34)]
-        case .ocean:
-            return [Color(red: 0.18, green: 0.60, blue: 0.86), Color(red: 0.04, green: 0.15, blue: 0.42)]
-        case .lime:
-            return [Color(red: 0.70, green: 0.86, blue: 0.22), Color(red: 0.08, green: 0.42, blue: 0.36)]
-        case .candy:
-            return [Color(red: 0.99, green: 0.45, blue: 0.72), Color(red: 0.44, green: 0.16, blue: 0.78)]
-        case .midnight:
-            return [Color(red: 0.32, green: 0.36, blue: 0.66), Color(red: 0.05, green: 0.06, blue: 0.18)]
-        case .ember:
-            return [Color(red: 0.96, green: 0.32, blue: 0.16), Color(red: 0.36, green: 0.03, blue: 0.14)]
-        case .mint:
-            return [Color(red: 0.36, green: 0.84, blue: 0.65), Color(red: 0.04, green: 0.36, blue: 0.45)]
-        case .gold:
-            return [Color(red: 0.98, green: 0.77, blue: 0.32), Color(red: 0.55, green: 0.22, blue: 0.05)]
-        }
-    }
-
-    var accent: Color {
-        colors.first ?? Color.pink
-    }
+    /// The official wordmark, shipped as a template SVG so it adapts to light and dark.
+    static let wordmark = "BrandLogo"
 }
 
 // MARK: - Station
@@ -91,11 +58,13 @@ enum StationPalette: Hashable {
 struct Station: Identifiable, Hashable {
     /// Radiohost mount name, e.g. `ilm_iloveradio`.
     let id: String
+    /// Official channel name as published by ilovemusic.de, e.g. "I♥2 DANCE".
     let name: String
-    let subtitle: String
+    /// Official channel description from the broadcaster's channel list.
+    let tagline: String
     let genre: Genre
-    let symbol: String
-    let palette: StationPalette
+    /// Official channel colour: the `background-color` the website uses for this channel.
+    let hexColor: String
 
     /// Every I Love Music stream resolves through the same HTTPS redirector, which
     /// forwards to a signed `radiohost.de` edge server on every request.
@@ -104,10 +73,65 @@ struct Station: Identifiable, Hashable {
             ?? URL(string: "https://play.ilovemusic.de/ilm_iloveradio/mp3-192/")!
     }
 
+    var brandColor: Color {
+        Color(hex: hexColor)
+    }
+
+    /// Text and glyph colour with enough contrast on `brandColor`.
+    var onBrandColor: Color {
+        isLightBrandColor ? .black : .white
+    }
+
+    /// Accent that stays visible in both appearances (I LOVE RADIO's white would vanish).
+    var accentColor: Color {
+        isLightBrandColor ? Color.primary : brandColor
+    }
+
     /// The station name without the heart glyph, e.g. "HIP HOP".
     var shortName: String {
         name
             .replacingOccurrences(of: "I♥", with: "")
             .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Perceived brightness of the official channel colour.
+    var isLightBrandColor: Bool {
+        let rgb = Color.components(fromHex: hexColor)
+        let luminance = 0.2126 * Self.linear(rgb.red)
+            + 0.7152 * Self.linear(rgb.green)
+            + 0.0722 * Self.linear(rgb.blue)
+        return luminance > 0.5
+    }
+
+    private static func linear(_ component: Double) -> Double {
+        component <= 0.03928
+            ? component / 12.92
+            : pow((component + 0.055) / 1.055, 2.4)
+    }
+}
+
+// MARK: - Hex colours
+
+extension Color {
+    init(hex: String) {
+        let rgb = Color.components(fromHex: hex)
+        self.init(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: 1)
+    }
+
+    static func components(fromHex hex: String) -> (red: Double, green: Double, blue: Double) {
+        var value = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if value.hasPrefix("#") {
+            value.removeFirst()
+        }
+        guard value.count == 6 else { return (1, 1, 1) }
+
+        var raw: UInt64 = 0
+        Scanner(string: value).scanHexInt64(&raw)
+
+        return (
+            red: Double((raw >> 16) & 0xFF) / 255,
+            green: Double((raw >> 8) & 0xFF) / 255,
+            blue: Double(raw & 0xFF) / 255
+        )
     }
 }
