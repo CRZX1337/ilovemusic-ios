@@ -7,9 +7,12 @@ import SwiftUI
 
 @main
 struct ilovemusic_iosApp: App {
+    @State private var player = RadioPlayer()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environment(player)
         }
     }
 }
