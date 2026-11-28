@@ -40,7 +40,7 @@ struct FullPlayerView: View {
 
             Spacer(minLength: 10)
 
-            StationArtwork(station: station, cornerRadius: 34)
+            StationTileView(station: station, cornerRadius: 30)
                 .frame(width: artworkSide, height: artworkSide)
                 .matchedGeometryEffect(id: "artwork", in: namespace)
                 .shadow(color: .black.opacity(0.45), radius: 32, x: 0, y: 18)
@@ -49,12 +49,12 @@ struct FullPlayerView: View {
 
             titles(for: station)
 
-            liveStrip
+            liveStrip(for: station)
 
             volumeRow
                 .padding(.top, 16)
 
-            controls
+            controls(for: station)
                 .padding(.top, 20)
 
             Spacer(minLength: 10)
@@ -66,18 +66,30 @@ struct FullPlayerView: View {
         .padding(.bottom, max(insets.bottom, 12))
     }
 
+    /// The channel's own artwork, blurred and darkened — the way ilovemusic.de puts the
+    /// current cover behind the page.
     private var backdrop: some View {
         ZStack {
             Color.black
 
             if let station = player.station {
-                LinearGradient(colors: station.palette.colors,
-                               startPoint: .topLeading,
-                               endPoint: .bottomTrailing)
-                    .opacity(reduceTransparency ? 0.16 : 0.55)
-                    .blur(radius: reduceTransparency ? 0 : 64)
+                GeometryReader { proxy in
+                    Group {
+                        if let image = StationImages.tile(for: station) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            station.brandColor
+                        }
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+                    .opacity(reduceTransparency ? 0.14 : 0.42)
+                    .blur(radius: reduceTransparency ? 0 : 58)
+                }
 
-                LinearGradient(colors: [Color.black.opacity(0.12), Color.black.opacity(0.8)],
+                LinearGradient(colors: [Color.black.opacity(0.2), Color.black.opacity(0.82)],
                                startPoint: .top,
                                endPoint: .bottom)
             }
@@ -104,14 +116,13 @@ struct FullPlayerView: View {
 
             Spacer(minLength: 6)
 
-            VStack(spacing: 2) {
-                Text("I LOVE MUSIC")
-                    .font(.system(size: 11, weight: .bold))
-                    .tracking(2)
-                Text("LIVE RADIO")
+            VStack(spacing: 4) {
+                BrandWordmark(height: 13)
+                Text(station.name)
                     .font(.system(size: 9, weight: .semibold))
-                    .tracking(1.6)
+                    .tracking(1.4)
                     .foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1)
             }
             .foregroundStyle(.white)
 
@@ -151,7 +162,7 @@ struct FullPlayerView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var liveStrip: some View {
+    private func liveStrip(for station: Station) -> some View {
         HStack(spacing: 8) {
             EqualizerBars(isAnimating: player.isPlaying,
                           barCount: 4,
@@ -160,7 +171,7 @@ struct FullPlayerView: View {
                           maxHeight: 13)
 
             Text(player.isBuffering ? "LÄDT" : "LIVE")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 10, weight: .heavy))
                 .tracking(1.3)
                 .foregroundStyle(.white.opacity(0.75))
 
@@ -188,7 +199,7 @@ struct FullPlayerView: View {
         }
     }
 
-    private var controls: some View {
+    private func controls(for station: Station) -> some View {
         GlassEffectContainer(spacing: 26) {
             HStack(spacing: 26) {
                 glassControlButton(systemName: "backward.fill", size: 19, glassID: "previous") {
@@ -206,11 +217,12 @@ struct FullPlayerView: View {
                 } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(station.onBrandColor)
                         .contentTransition(.symbolEffect(.replace))
                         .symbolEffect(.bounce, value: player.isPlaying)
                         .frame(width: 78, height: 78)
                 }
+                .tint(station.brandColor)
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
                 .glassEffectID("playback", in: namespace)

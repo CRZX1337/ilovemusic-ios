@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// All stations of I Love Music: a live hero card, a genre filter and the station grid.
+/// All channels of I Love Music: the official wordmark in the bar, a live channel row,
+/// the genre filter and the grid of official brand tiles.
 struct StationsView: View {
     @Environment(RadioPlayer.self) private var player
 
@@ -27,8 +28,9 @@ struct StationsView: View {
                     genreStrip
 
                     HStack(alignment: .firstTextBaseline) {
-                        Text(selectedGenre?.rawValue ?? "Alle Sender")
-                            .font(.title3.weight(.semibold))
+                        Text(selectedGenre?.rawValue.uppercased() ?? "ALLE CHANNELS")
+                            .font(.system(size: 13, weight: .heavy))
+                            .tracking(1.2)
                         Spacer(minLength: 8)
                         Text("\(filteredStations.count)")
                             .font(.subheadline)
@@ -47,8 +49,13 @@ struct StationsView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
-            .navigationTitle("I Love Music")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationTitle("Sender")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    BrandWordmark(height: 15)
+                }
+            }
         }
     }
 
@@ -80,14 +87,15 @@ private struct GenreChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+            Text(title.uppercased())
+                .font(.system(size: 12, weight: .heavy))
+                .tracking(0.6)
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background {
                     if isSelected {
-                        Capsule().fill(Color.pink)
+                        Capsule().fill(Brand.pink)
                     } else {
                         Capsule().fill(Color(uiColor: .secondarySystemFill))
                     }

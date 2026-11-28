@@ -1,7 +1,8 @@
 # I Love Music – iOS
 
 Native SwiftUI-Radio-App für die Sender von [ilovemusic.de](https://ilovemusic.de).
-Liquid Glass, Mini-Player über der Tab-Leiste, 38 Sender, Favoriten, AirPlay, Lock-Screen-Steuerung.
+Liquid Glass, Mini-Player über der Tab-Leiste, 39 Channels mit den offiziellen Logos, Favoriten,
+AirPlay, Lock-Screen-Steuerung.
 
 ## Installieren mit Feather
 
@@ -22,7 +23,9 @@ laufen nach 7 Tagen ab und müssen erneuert werden.
 
 ## Was drin ist
 
-- Sender-Raster mit Gradient-Artwork, Genre-Filter und Live-Karte
+- Channel-Raster mit den offiziellen Sender-Logos und -Markenfarben von ilovemusic.de,
+  Genre-Filter und Live-Kanal-Zeile
+- Wortmarke als Template-SVG, passt sich Hell- und Dunkelmodus an
 - Mini-Player im `tabViewBottomAccessory`, der per `matchedGeometryEffect` in den großen Player aufklappt
 - Liquid Glass: `glassEffect`, `GlassEffectContainer`, `glassEffectID`, `.buttonStyle(.glass)`
 - AVPlayer, `AVAudioSession .playback`, Hintergrund-Audio, `MPNowPlayingInfoCenter`,

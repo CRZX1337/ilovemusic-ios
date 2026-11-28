@@ -20,36 +20,17 @@ struct AboutView: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 14) {
-                            ZStack {
-                                LinearGradient(colors: StationPalette.magenta.colors,
-                                               startPoint: .topLeading,
-                                               endPoint: .bottomTrailing)
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 26, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
-                            .frame(width: 58, height: 58)
-                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    VStack(alignment: .leading, spacing: 14) {
+                        BrandWordmark(height: 26)
 
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("I Love Music")
-                                    .font(.headline)
-                                Text("Radio für iPhone")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        Text("Alle Sender von ilovemusic.de – live, ohne Anmeldung und ohne Werbeunterbrechung durch die App.")
+                        Text("Das Beste aus allen I Love Music Channels – live, ohne Anmeldung und ohne Umwege.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                 }
 
-                Section("Sender") {
+                Section("Channels") {
                     LabeledContent("Verfügbar", value: "\(player.stations.count)")
                     LabeledContent("Favoriten", value: "\(player.favoriteStations.count)")
                 }
@@ -63,7 +44,7 @@ struct AboutView: View {
                 }
 
                 Section {
-                    Text("Diese App ist ein inoffizieller Player für die Streams von I Love Music. Alle Streams, Namen und Marken gehören der I Love Music Radio GmbH.")
+                    Text("Diese App ist ein inoffizieller Player. Alle Channels, Streams, Namen und Marken gehören der I Love Music Radio GmbH.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -74,6 +55,7 @@ struct AboutView: View {
                 }
             }
             .navigationTitle("Info")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

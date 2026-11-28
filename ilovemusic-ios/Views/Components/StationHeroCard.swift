@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// The large "on air" card at the top of the station list.
+/// The channel row at the top of the list, laid out like the site's channel row:
+/// the brand tile on the left, the channel in its own official colour behind it.
 struct StationHeroCard: View {
     let station: Station
 
@@ -21,56 +22,57 @@ struct StationHeroCard: View {
 
     var body: some View {
         Button(action: playPause) {
-            ZStack(alignment: .bottomLeading) {
-                StationArtwork(station: station, cornerRadius: 28)
-                    .frame(height: 176)
+            HStack(spacing: 14) {
+                StationTileView(station: station, cornerRadius: 12)
+                    .frame(width: 96, height: 96)
+                    .shadow(color: .black.opacity(0.22), radius: 8, x: 0, y: 3)
 
-                LinearGradient(colors: [.clear, .black.opacity(0.7)],
-                               startPoint: .center,
-                               endPoint: .bottom)
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .allowsHitTesting(false)
-
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 6, height: 6)
-                            Text(isPlaying ? "JETZT LÄUFT" : "JETZT LIVE")
-                                .font(.caption2.weight(.bold))
-                                .tracking(1.1)
-                                .foregroundStyle(.white.opacity(0.85))
-                        }
-
-                        Text(station.name)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-
-                        Text(station.subtitle)
-                            .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.75))
-                            .lineLimit(1)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        EqualizerBars(isAnimating: isPlaying,
+                                      barCount: 3,
+                                      color: station.onBrandColor,
+                                      barWidth: 2,
+                                      maxHeight: 8)
+                        Text(isPlaying ? "JETZT LÄUFT" : "JETZT LIVE")
+                            .font(.system(size: 10, weight: .heavy))
+                            .tracking(1.4)
                     }
+                    .opacity(0.75)
 
-                    Spacer(minLength: 8)
+                    Text(station.name)
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
 
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: 46, height: 46)
-                        .glassEffect(.regular.interactive(), in: Circle())
+                    Text(station.tagline)
+                        .font(.system(size: 11))
+                        .opacity(0.72)
+                        .lineLimit(2)
                 }
-                .padding(16)
+                .foregroundStyle(station.onBrandColor)
+
+                Spacer(minLength: 4)
+
+                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(station.onBrandColor)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: isPlaying)
+                    .frame(width: 42, height: 42)
+                    .background(station.onBrandColor.opacity(0.16), in: Circle())
             }
-            .frame(height: 176)
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(12)
+            .background(station.brandColor)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(station.name), \(station.subtitle)")
+        .accessibilityLabel("\(station.name), \(station.tagline)")
     }
 
     private func playPause() {

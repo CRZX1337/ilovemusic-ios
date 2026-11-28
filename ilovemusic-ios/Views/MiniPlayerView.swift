@@ -17,7 +17,7 @@ struct MiniPlayerView: View {
             HStack(spacing: 10) {
                 Button(action: expand) {
                     HStack(spacing: 10) {
-                        StationArtwork(station: station, cornerRadius: 8, showsSymbol: false)
+                        StationTileView(station: station, cornerRadius: 6)
                             .frame(width: 30, height: 30)
                             .matchedGeometryEffect(id: "artwork", in: namespace)
 
@@ -40,7 +40,7 @@ struct MiniPlayerView: View {
 
                 EqualizerBars(isAnimating: player.isPlaying,
                               barCount: 3,
-                              color: .secondary,
+                              color: station.accentColor,
                               barWidth: 2.5,
                               maxHeight: 12)
 

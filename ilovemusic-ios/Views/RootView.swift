@@ -40,7 +40,7 @@ struct RootView: View {
                     .zIndex(2)
             }
         }
-        .tint(.pink)
+        .tint(Brand.pink)
         .overlay(alignment: .top) { errorBanner }
     }
 
