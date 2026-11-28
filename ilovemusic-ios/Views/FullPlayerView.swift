@@ -18,55 +18,67 @@ struct FullPlayerView: View {
         GeometryReader { proxy in
             ZStack {
                 backdrop
+                    .ignoresSafeArea()
 
                 if let station = player.station {
-                    content(for: station,
-                            available: proxy.size,
-                            insets: proxy.safeAreaInsets)
+                    content(for: station)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .ignoresSafeArea()
     }
 
     // MARK: - Layout
 
-    private func content(for station: Station, available: CGSize, insets: EdgeInsets) -> some View {
-        let artworkSide = min(available.width - 56, max(140, available.height * 0.4))
-
-        return VStack(spacing: 0) {
+    /// Everything except the artwork is fixed height; the artwork takes whatever is left,
+    /// stays square and shrinks on small screens instead of pushing the header off-screen.
+    private func content(for station: Station) -> some View {
+        VStack(spacing: 0) {
             header(for: station)
 
-            Spacer(minLength: 10)
-
-            StationTileView(station: station, cornerRadius: 30)
-                .frame(width: artworkSide, height: artworkSide)
-                .matchedGeometryEffect(id: "artwork", in: namespace)
-                .shadow(color: .black.opacity(0.45), radius: 32, x: 0, y: 18)
-
-            Spacer(minLength: 14)
+            artwork(for: station)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             titles(for: station)
 
             liveStrip(for: station)
 
             volumeRow
-                .padding(.top, 16)
+                .padding(.top, 10)
 
             controls(for: station)
-                .padding(.top, 20)
-
-            Spacer(minLength: 10)
+                .padding(.top, 14)
 
             footer
+                .padding(.top, 8)
         }
-        .padding(.horizontal, 26)
-        .padding(.top, max(insets.top, 10))
-        .padding(.bottom, max(insets.bottom, 12))
+        .padding(.horizontal, 24)
+        .padding(.top, 4)
+        .padding(.bottom, 2)
     }
 
-    /// The channel's own artwork, blurred and darkened — the way ilovemusic.de puts the
+    /// The cover of the running track, or the channel tile while nothing is known yet.
+    private func artwork(for station: Station) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                Group {
+                    if let cover = player.coverImage {
+                        Image(uiImage: cover)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        StationTileView(station: station, cornerRadius: 24)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: .black.opacity(0.4), radius: 24, x: 0, y: 12)
+            .matchedGeometryEffect(id: "artwork", in: namespace)
+    }
+
+    /// The channel artwork, blurred and darkened — the way ilovemusic.de puts the
     /// current cover behind the page.
     private var backdrop: some View {
         ZStack {
@@ -75,7 +87,7 @@ struct FullPlayerView: View {
             if let station = player.station {
                 GeometryReader { proxy in
                     Group {
-                        if let image = StationImages.tile(for: station) {
+                        if let image = player.coverImage ?? StationImages.tile(for: station) {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFill()
@@ -116,13 +128,14 @@ struct FullPlayerView: View {
 
             Spacer(minLength: 6)
 
-            VStack(spacing: 4) {
-                BrandWordmark(height: 13)
+            VStack(spacing: 3) {
+                BrandWordmark(height: 12)
                 Text(station.name)
                     .font(.system(size: 9, weight: .semibold))
                     .tracking(1.4)
                     .foregroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(.white)
 
@@ -144,13 +157,13 @@ struct FullPlayerView: View {
     }
 
     private func titles(for station: Station) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 4) {
             Text(player.currentTrackTitle)
-                .font(.title2.weight(.bold))
+                .font(.title3.weight(.bold))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.65)
                 .contentTransition(.interpolate)
                 .animation(.smooth, value: player.currentTrackTitle)
 
@@ -168,7 +181,7 @@ struct FullPlayerView: View {
                           barCount: 4,
                           color: .white,
                           barWidth: 2.5,
-                          maxHeight: 13)
+                          maxHeight: 12)
 
             Text(player.isBuffering ? "LÄDT" : "LIVE")
                 .font(.system(size: 10, weight: .heavy))
@@ -181,7 +194,7 @@ struct FullPlayerView: View {
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.white.opacity(0.45))
         }
-        .padding(.top, 14)
+        .padding(.top, 10)
     }
 
     private var volumeRow: some View {
@@ -200,9 +213,9 @@ struct FullPlayerView: View {
     }
 
     private func controls(for station: Station) -> some View {
-        GlassEffectContainer(spacing: 26) {
-            HStack(spacing: 26) {
-                glassControlButton(systemName: "backward.fill", size: 19, glassID: "previous") {
+        GlassEffectContainer(spacing: 24) {
+            HStack(spacing: 24) {
+                glassControlButton(systemName: "backward.fill", size: 18, glassID: "previous") {
                     Haptics.tap()
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                         player.previousStation()
@@ -216,11 +229,11 @@ struct FullPlayerView: View {
                     }
                 } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(.system(size: 28, weight: .semibold))
                         .foregroundStyle(station.onBrandColor)
                         .contentTransition(.symbolEffect(.replace))
                         .symbolEffect(.bounce, value: player.isPlaying)
-                        .frame(width: 78, height: 78)
+                        .frame(width: 72, height: 72)
                 }
                 .tint(station.brandColor)
                 .buttonStyle(.glassProminent)
@@ -228,7 +241,7 @@ struct FullPlayerView: View {
                 .glassEffectID("playback", in: namespace)
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Abspielen")
 
-                glassControlButton(systemName: "forward.fill", size: 19, glassID: "next") {
+                glassControlButton(systemName: "forward.fill", size: 18, glassID: "next") {
                     Haptics.tap()
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                         player.nextStation()
@@ -245,7 +258,7 @@ struct FullPlayerView: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: size, weight: .semibold))
-                .frame(width: 58, height: 58)
+                .frame(width: 54, height: 54)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
@@ -253,9 +266,9 @@ struct FullPlayerView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 3) {
             AirPlayRouteButton(tint: .white)
-                .frame(width: 34, height: 34)
+                .frame(width: 30, height: 30)
             Text("AirPlay")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.white.opacity(0.45))

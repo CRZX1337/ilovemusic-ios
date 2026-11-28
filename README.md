@@ -29,7 +29,7 @@ laufen nach 7 Tagen ab und müssen erneuert werden.
 - Mini-Player im `tabViewBottomAccessory`, der per `matchedGeometryEffect` in den großen Player aufklappt
 - Liquid Glass: `glassEffect`, `GlassEffectContainer`, `glassEffectID`, `.buttonStyle(.glass)`
 - AVPlayer, `AVAudioSession .playback`, Hintergrund-Audio, `MPNowPlayingInfoCenter`,
-  `MPRemoteCommandCenter`, ICY-Metadaten für den laufenden Titel
+  `MPRemoteCommandCenter`, aktuelle Titel samt Cover aus `playlist.php`, ICY-Metadaten als Rückfallebene
 - Favoriten und zuletzt gehörter Sender dauerhaft gespeichert
 - Dunkelmodus, Dynamic Type und „Transparenz reduzieren" werden berücksichtigt
 

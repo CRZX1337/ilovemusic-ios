@@ -58,6 +58,8 @@ enum Brand {
 struct Station: Identifiable, Hashable {
     /// Radiohost mount name, e.g. `ilm_iloveradio`.
     let id: String
+    /// Channel number of the broadcaster's playlist endpoint, used for the live track.
+    let channelID: String?
     /// Official channel name as published by ilovemusic.de, e.g. "I♥2 DANCE".
     let name: String
     /// Official channel description from the broadcaster's channel list.

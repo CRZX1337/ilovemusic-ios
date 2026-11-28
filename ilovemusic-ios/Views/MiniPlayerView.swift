@@ -17,9 +17,18 @@ struct MiniPlayerView: View {
             HStack(spacing: 10) {
                 Button(action: expand) {
                     HStack(spacing: 10) {
-                        StationTileView(station: station, cornerRadius: 6)
-                            .frame(width: 30, height: 30)
-                            .matchedGeometryEffect(id: "artwork", in: namespace)
+                        Group {
+                            if let cover = player.coverImage {
+                                Image(uiImage: cover)
+                                    .resizable()
+                                    .scaledToFill()
+                            } else {
+                                StationTileView(station: station, cornerRadius: 6)
+                            }
+                        }
+                        .frame(width: 30, height: 30)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .matchedGeometryEffect(id: "artwork", in: namespace)
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text(player.currentTrackTitle)

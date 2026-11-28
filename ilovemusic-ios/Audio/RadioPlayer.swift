@@ -6,6 +6,7 @@
 import AVFoundation
 import MediaPlayer
 import Observation
+import UIKit
 
 /// Plays the I Love Music streams and keeps the system informed about them.
 ///
@@ -20,6 +21,8 @@ final class RadioPlayer {
     private(set) var isPlaying = false
     private(set) var isBuffering = false
     private(set) var nowPlayingTitle: String?
+    private(set) var liveTrack: LiveTrack?
+    private(set) var coverImage: UIImage?
     private(set) var favorites: Set<String> = []
     private(set) var lastErrorMessage: String?
 
@@ -37,6 +40,9 @@ final class RadioPlayer {
 
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private let metadataReader = ICYMetadataReader()
+    @ObservationIgnored private let liveMetadata = LiveMetadataService()
+    @ObservationIgnored private var coverTask: URLSessionDataTask?
+    @ObservationIgnored private var coverCache: [String: UIImage] = [:]
     @ObservationIgnored private var itemStatusObservation: NSKeyValueObservation?
     @ObservationIgnored private var timeControlObservation: NSKeyValueObservation?
     @ObservationIgnored private var notificationTokens: [NSObjectProtocol] = []
@@ -63,12 +69,19 @@ final class RadioPlayer {
         configureRemoteCommands()
         registerAudioSessionObservers()
         restoreLastStation()
+
+        liveMetadata.onUpdate = { [weak self] in
+            self?.applyLiveMetadata()
+        }
     }
 
     // MARK: - Derived values
 
-    /// Track title of the ICY metadata, or the station name when the stream has none.
+    /// The track ilovemusic.de reports for this channel, or the ICY title, or the channel name.
     var currentTrackTitle: String {
+        if let liveTrack, !liveTrack.title.isEmpty {
+            return liveTrack.title
+        }
         guard let nowPlayingTitle else { return station?.name ?? "I Love Music" }
         if let range = nowPlayingTitle.range(of: " - ") {
             return String(nowPlayingTitle[range.upperBound...])
@@ -76,8 +89,11 @@ final class RadioPlayer {
         return nowPlayingTitle
     }
 
-    /// Artist of the ICY metadata, or the station tagline when there is none.
+    /// The artist of the live track, the ICY artist, or the channel tagline.
     var currentTrackArtist: String {
+        if let liveTrack, !liveTrack.artist.isEmpty {
+            return liveTrack.artist
+        }
         guard let station else { return "I Love Music" }
         guard let nowPlayingTitle else { return station.tagline }
         if let range = nowPlayingTitle.range(of: " - ") {
@@ -128,6 +144,7 @@ final class RadioPlayer {
         player.pause()
         isPlaying = false
         isBuffering = false
+        liveMetadata.stop()
         updateNowPlayingInfo()
     }
 
@@ -142,9 +159,12 @@ final class RadioPlayer {
     func stop() {
         player.pause()
         metadataReader.stop()
+        liveMetadata.stop()
         player.replaceCurrentItem(with: nil)
         station = nil
         nowPlayingTitle = nil
+        liveTrack = nil
+        coverImage = nil
         isPlaying = false
         isBuffering = false
         isSessionConfigured = false
@@ -199,6 +219,8 @@ final class RadioPlayer {
         player.play()
         isPlaying = true
         isBuffering = true
+        liveMetadata.start()
+        applyLiveMetadata()
         updateNowPlayingInfo()
     }
 
@@ -229,6 +251,48 @@ final class RadioPlayer {
             self.updateNowPlayingInfo()
         }
         metadataReader.start(url: station.streamURL)
+    }
+
+    private func applyLiveMetadata() {
+        guard let station, let channelID = station.channelID else { return }
+        guard let track = liveMetadata.track(for: channelID) else { return }
+
+        let changed = track != liveTrack
+        liveTrack = track
+
+        if changed {
+            loadCover(for: track)
+        }
+        updateNowPlayingInfo()
+    }
+
+    private func loadCover(for track: LiveTrack) {
+        coverTask?.cancel()
+
+        guard let url = track.coverURL else {
+            coverImage = nil
+            return
+        }
+
+        if let cached = coverCache[url.absoluteString] {
+            coverImage = cached
+            return
+        }
+
+        let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let data, let image = UIImage(data: data) else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if self.coverCache.count > 40 {
+                    self.coverCache.removeAll()
+                }
+                self.coverCache[url.absoluteString] = image
+                self.coverImage = image
+                self.updateNowPlayingInfo()
+            }
+        }
+        coverTask = task
+        task.resume()
     }
 
     // MARK: - Key-value observation
@@ -300,7 +364,7 @@ final class RadioPlayer {
             return
         }
 
-        let image = artwork(for: station)
+        let image = coverImage ?? artwork(for: station)
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: currentTrackTitle,
             MPMediaItemPropertyArtist: currentTrackArtist,
